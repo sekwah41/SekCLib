@@ -5,6 +5,8 @@ import com.sekwah.sekclib.capabilitysync.CapabilityEntry;
 import com.sekwah.sekclib.capabilitysync.capability.SyncDataCapabilityHandler;
 import com.sekwah.sekclib.capabilitysync.capabilitysync.tracker.CapabilityTracker;
 import com.sekwah.sekclib.capabilitysync.capabilitysync.tracker.SyncTracker;
+import com.sekwah.sekclib.capabilitysync.capabilitysync.tracker.SyncTrackerClone;
+import com.sekwah.sekclib.capabilitysync.capabilitysync.tracker.SyncTrackerData;
 import com.sekwah.sekclib.network.SekCPacketHandler;
 import com.sekwah.sekclib.network.s2c.ClientCapabilitySyncPacket;
 import com.sekwah.sekclib.registries.SekCLibRegistries;
@@ -53,13 +55,24 @@ public class CapabilityBroadcaster {
             for (CapabilityTracker capTracker : capTrackers) {
                 CapabilityEntry capEntry = capTracker.getCapabilityEntry();
                 CapabilityInfo capInfo = new CapabilityInfo(SekCLibRegistries.CAPABILITY_REGISTRY.getID(capEntry), capEntry);
+                Object data = returnAll ? entity.getCapability(capTracker.getCapability()).resolve().orElse(null) : null;
+                if (returnAll && data == null) continue;
+
                 for (SyncTracker syncTracker : capTracker.getSyncTrackers()) {
-                    if ((returnAll || syncTracker.isMarkedForSend())) {
-                        if(syncTracker.getSyncEntry().isSyncGlobally()) {
-                            capInfo.changedEntries.add(syncTracker);
-                        } else {
-                            capInfo.changedPrivateEntries.add(syncTracker);
+                    var entry = syncTracker.getSyncEntry();
+                    var entries = entry.isSyncGlobally() ? capInfo.changedEntries : capInfo.changedPrivateEntries;
+                    if (returnAll) {
+                        try {
+                            Object value = entry.getGetter().invoke(data);
+                            if (entry.getSerializer() instanceof SyncTrackerClone cloner) {
+                                value = cloner.clone(value);
+                            }
+                            entries.add(new SyncTrackerData(entry, value));
+                        } catch (Throwable e) {
+                            SekCLib.LOGGER.error("There was a problem reading a capability value for a full sync", e);
                         }
+                    } else if (syncTracker.isMarkedForSend()) {
+                        entries.add(syncTracker);
                     }
                 }
                 if(!capInfo.changedEntries.isEmpty() || !capInfo.changedPrivateEntries.isEmpty()) {

@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.3](https://github.com/sekwah41/SekCLib/compare/v1.0.2...v1.0.3) (2026-12-19)
+
+
+### Bug Fixes 🐛
+
+* crash on uninitialised tracker values ([999c19f](https://github.com/sekwah41/SekCLib/commit/999c19fce017cc66ce65e90f7eb185a7fa28270d))
+* **deps:** update mdx monorepo ([080850d](https://github.com/sekwah41/SekCLib/commit/080850dd256e1f341040222b246d4bc79f6a94d6))
+
 ## [1.0.2](https://github.com/sekwah41/SekCLib/compare/v1.0.1...v1.0.2) (2023-06-22)
 
 

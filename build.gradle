@@ -1,3 +1,4 @@
+import net.darkhax.curseforgegradle.TaskPublishCurseForge
 import org.apache.http.HttpEntity
 import org.apache.http.client.methods.CloseableHttpResponse
 import org.apache.http.client.methods.HttpPost
@@ -24,7 +25,7 @@ buildscript {
 }
 plugins {
     id "com.modrinth.minotaur" version "2.+"
-    id "com.matthewprenger.cursegradle" version "1.4.0"
+    id "net.darkhax.curseforgegradle" version "1.1.24" apply false
 }
 
 apply plugin: 'net.minecraftforge.gradle'
@@ -302,27 +303,22 @@ task discordupload {
     }
 }
 
-tasks.curseforge.enabled = System.getenv("CURSE_API") != null
+task curseforge(type: TaskPublishCurseForge) {
+    apiToken = System.getenv("CURSE_API")
+    enabled = apiToken != null
+    dependsOn 'reobfJar', srcJar, deobfJar
 
-curseforge {
-    logger.info("Curse api: " + System.getenv("CURSE_API"))
-    if (System.getenv("CURSE_API") != null) {
-        apiKey = System.getenv("CURSE_API")
-    }
-    project {
-        id = project.curse_project_id
-        // TODO add code to reference this but also cut the latest change logs in for the files
+    upload(project.curse_project_id, jar) {
         changelog = getReleaseChangelog()
         changelogType = 'markdown'
         releaseType = 'release'
         addGameVersion '1.20'
         addGameVersion '1.20.1'
+        addModLoader 'Forge'
+        addEnvironment 'Client', 'Server'
 
-        mainArtifact(jar){
-
-        }
-        addArtifact srcJar
-        addArtifact deobfJar
+        withAdditionalFile srcJar
+        withAdditionalFile deobfJar
     }
 }
 
